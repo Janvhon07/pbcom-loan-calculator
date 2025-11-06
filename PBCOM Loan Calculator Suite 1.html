@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PBCOM Loan Calculator Suite</title>
+<style>
+  :root{
+    --red:#b80000;
+    --red2:#8c0000;
+    --text:#1e1e1e;
+    --muted:#6b7280;
+    --card:#ffffff;
+    --border:rgba(0,0,0,.08);
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:"Segoe UI", Roboto, Arial, sans-serif;
+    color:var(--text);
+    background:linear-gradient(180deg,#f7f7f7 0%, #ececec 100%);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:20px 14px;
+  }
+  .app{
+    max-width:1100px;
+    margin:0 auto;
+    background:#fff;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    border:1px solid var(--border);
+  }
+
+  /* Header */
+  .header{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding:16px 24px;
+    background:linear-gradient(90deg, var(--red), var(--red2));
+    color:#fff;
+  }
+  .header img{
+    height:44px;
+    width:auto;
+    border-radius:6px;
+    background:rgba(255,255,255,.06);
+    padding:6px;
+    object-fit:contain;
+  }
+  .header h1{
+    margin:0;
+    font-size:20px;
+    font-weight:800;
+    letter-spacing:.2px;
+  }
+  .header p{
+    margin:.5px 0 0;
+    font-size:12.5px;
+    opacity:.95;
+  }
+
+  /* Top Nav (with active underline) */
+  .nav{
+    display:flex;
+    justify-content:center;
+    background:#fff;
+    border-bottom:1px solid var(--border);
+  }
+  .nav-inner{
+    display:flex;
+    gap:26px;
+    align-items:center;
+    padding:14px 8px 10px;
+  }
+  .tab{
+    appearance:none;
+    background:transparent;
+    border:none;
+    padding:8px 10px 14px;
+    font-weight:700;
+    color:#1f2937;
+    border-radius:8px;
+    position:relative;
+    cursor:pointer;
+    transition:color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .tab:hover{ color:#111; background:#f6f6f6; }
+  .tab.active{ color:var(--red2); }
+  .tab.active::after{
+    content:"";
+    position:absolute;
+    left:50%; transform:translateX(-50%);
+    bottom:-1px;
+    width:180px; max-width:70%;
+    height:3px; border-radius:2px;
+    background:linear-gradient(90deg, var(--red2), var(--red));
+  }
+
+  .content{ padding:26px 26px 18px }
+
+  /* Form Grid */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:22px 34px;
+    align-items:start;
+  }
+  @media(max-width:900px){
+    .grid{ grid-template-columns:1fr; }
+  }
+
+  label{ font-size:13px; font-weight:700; color:#374151; margin-bottom:6px; display:block }
+  input[type="text"], select{
+    width:100%;
+    padding:12px 13px;
+    border:1px solid #d1d5db;
+    border-radius:10px;
+    font-size:15px;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    background:#fff;
+  }
+  input[type="text"]:focus, select:focus{
+    outline:none;
+    border-color:var(--red);
+    box-shadow:0 0 0 4px rgba(184,0,0,.12);
+  }
+  input[readonly]{ background:#f6f6f6; color:#374151 }
+
+  .actions{
+    margin-top:8px;
+    display:flex; gap:12px; justify-content:center;
+  }
+  .btn{
+    border:none; cursor:pointer; font-weight:800; padding:12px 40px; border-radius:12px;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .btn:active{ transform:translateY(1px)}
+  .btn-primary{
+    background:#0b0b0b; color:#fff;
+  }
+  .btn-primary:hover{
+    background:linear-gradient(90deg,#000 0%, #420000 35%, var(--red2) 65%, var(--red) 100%);
+  }
+  .btn-ghost{
+    background:#fff; border:1px solid #d1d5db; color:#111
+  }
+  .btn-ghost:hover{
+    border-color:var(--red2); color:var(--red2); background:#fff5f5;
+  }
+
+  /* Result cards */
+  .result{
+    margin-top:20px; border:1px solid var(--border); border-radius:12px;
+    background:linear-gradient(180deg,#fff,#fafafa);
+    padding:26px; text-align:center; display:none;
+  }
+  .result .label{ font-size:15px; font-weight:700; color:#374151; }
+  .result .value{ font-size:38px; font-weight:900; color:#cc0000; margin-top:6px }
+  .muted{ color:#6b7280; font-size:13px }
+  .disclaimer{
+    margin-top:10px; color:#6b7280; font-size:12px;
+  }
+
+  /* Personal loan table */
+  .table-wrap{
+    display:none; margin-top:20px; border:1px solid var(--border); border-radius:12px;
+    background:#fff; overflow:hidden;
+  }
+  table{ width:100%; border-collapse:collapse }
+  thead{ background:#fafafa }
+  th, td{ padding:14px 16px; text-align:left; border-bottom:1px solid #eee; }
+  th{ font-size:13px; color:#374151 }
+  td{ font-size:15px; font-weight:700; color:#111 }
+  td.amount{ color:#cc0000 }
+  .disclaimer-center{
+    text-align:center; margin:10px 2px 6px; color:#6b7280; font-size:12.5px;
+  }
+
+  /* Tiny anim */
+  .fade-in{ animation:fade .35s ease both }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+
+  /* Footer */
+  .footer{
+    padding:14px 20px; text-align:center; color:#6b7280; font-size:12.5px;
+    border-top:1px solid var(--border);
+    background:#fff;
+  }
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="PBCOM Loan Calculator Suite">
+    <!-- Header -->
+    <div class="header">
+      <img src="https://www.pds.com.ph/wp-content/uploads/2018/10/PBCOM-Logo-HIRES-1024x512.jpg" alt="PBCOM Logo">
+      <div>
+        <h1>PBCOM Loan Calculator Suite</h1>
+        <p>Auto & Business Vehicle • Home & Secured Business • Personal (Add-on method)</p>
+      </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <nav class="nav" role="tablist" aria-label="Loan type tabs">
+      <div class="nav-inner">
+        <button class="tab active" data-tab="auto" role="tab" aria-selected="true">Auto & Business Vehicle</button>
+        <button class="tab" data-tab="home" role="tab" aria-selected="false">Home & Secured Business</button>
+        <button class="tab" data-tab="personal" role="tab" aria-selected="false">Personal Loan</button>
+      </div>
+    </nav>
+
+    <div class="content">
+      <!-- AUTO -->
+      <section id="auto" class="pane" style="display:block">
+        <div class="grid">
+          <div>
+            <label>Type of Loan</label>
+            <select id="auto_loanType">
+              <option>Auto Loan</option>
+              <option>Business Vehicle Loan</option>
+            </select>
+
+            <label style="margin-top:14px">Term (Months)</label>
+            <select id="auto_term">
+              <option value="">Select term</option>
+              <option value="12">12</option>
+              <option value="24">24</option>
+              <option value="36">36</option>
+              <option value="48">48</option>
+              <option value="60">60</option>
+            </select>
+
+            <label style="margin-top:14px">Net Selling Price (₱)</label>
+            <input type="text" id="auto_netSelling" readonly>
+
+            <label>Net Downpayment (₱)</label>
+            <input type="text" id="auto_netDown" readonly>
+
+            <label>Amount Financed (₱)</label>
+            <input type="text" id="auto_amtFinanced" readonly>
+          </div>
+
+          <div>
+            <label>Type of Unit</label>
+            <select id="auto_unitType">
+              <option value="">Select</option>
+              <option>Brand New</option>
+              <option>Second Hand</option>
+            </select>
+
+            <label style="margin-top:14px">Cash Price (₱)</label>
+            <input type="text" id="auto_cashPrice" placeholder="0">
+
+            <label>Discount (₱)</label>
+            <input type="text" id="auto_discount" placeholder="0">
+
+            <label>Downpayment (₱)</label>
+            <input type="text" id="auto_downPayment" placeholder="0">
+
+            <label>Add-on Rate (%)</label>
+            <input type="text" id="auto_addOnRate" placeholder="e.g., 23.61">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" onclick="calcAuto()">Calculate</button>
+          <button class="btn btn-ghost" onclick="resetAuto()">Reset</button>
+        </div>
+
+        <div id="auto_result" class="result fade-in">
+          <div class="label">Estimated Monthly Amortization</div>
+          <div class="value" id="auto_result_value">₱0.00</div>
+          <div class="muted" id="auto_result_sub"></div>
+          <div id="auto_disclaimer" class="disclaimer" style="display:none;">
+            These are estimated installments and may subject to change. Final monthly installments will be indicated in the Promissory note and Disclosure statement upon loan approval.
+          </div>
+        </div>
+      </section>
+
+      <!-- HOME -->
+      <section id="home" class="pane" style="display:none">
+        <div class="grid">
+          <div>
+            <label>Type of Loan</label>
+            <select id="home_loanType">
+              <option>Home Loan</option>
+              <option>Secured Business Loan</option>
+            </select>
+
+            <label style="margin-top:14px">Term (Months)</label>
+            <select id="home_term">
+              <option value="">Select term</option>
+              <!-- 12 to 240 in steps of 12 -->
+              <option value="12">12</option>
+              <option value="24">24</option>
+              <option value="36">36</option>
+              <option value="48">48</option>
+              <option value="60">60</option>
+              <option value="72">72</option>
+              <option value="84">84</option>
+              <option value="96">96</option>
+              <option value="108">108</option>
+              <option value="120">120</option>
+              <option value="132">132</option>
+              <option value="144">144</option>
+              <option value="156">156</option>
+              <option value="168">168</option>
+              <option value="180">180</option>
+              <option value="192">192</option>
+              <option value="204">204</option>
+              <option value="216">216</option>
+              <option value="228">228</option>
+              <option value="240">240</option>
+            </select>
+
+            <label style="margin-top:14px">Rate Fixing Period (Months)</label>
+            <select id="home_rateFix">
+              <option value="12">12</option>
+              <option value="24">24</option>
+              <option value="36">36</option>
+            </select>
+
+            <label style="margin-top:14px">Net Selling Price (₱)</label>
+            <input type="text" id="home_netSelling" readonly>
+
+            <label>Net Downpayment (₱)</label>
+            <input type="text" id="home_netDown" readonly>
+
+            <label>Amount Financed (₱)</label>
+            <input type="text" id="home_amtFinanced" readonly>
+          </div>
+
+          <div>
+            <label>Cash Price (₱)</label>
+            <input type="text" id="home_cashPrice" placeholder="0">
+
+            <label>Discount (₱)</label>
+            <input type="text" id="home_discount" placeholder="0">
+
+            <label>Downpayment (₱)</label>
+            <input type="text" id="home_downPayment" placeholder="0">
+
+            <label>Manual Add-on Rate (%) (Optional)</label>
+            <input type="text" id="home_addOnRate" placeholder="e.g., 12.75">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" onclick="calcHome()">Calculate</button>
+          <button class="btn btn-ghost" onclick="resetHome()">Reset</button>
+        </div>
+
+        <div id="home_result" class="result fade-in">
+          <div class="label">Estimated Monthly Amortization</div>
+          <div class="value" id="home_result_value">₱0.00</div>
+          <div class="muted" id="home_result_sub"></div>
+          <div id="home_disclaimer" class="disclaimer" style="display:none;">
+            These are estimated installments and may subject to change. Final monthly installments will be indicated in the Promissory note and Disclosure statement upon loan approval.
+          </div>
+        </div>
+      </section>
+
+      <!-- PERSONAL -->
+      <section id="personal" class="pane" style="display:none">
+        <div class="grid">
+          <div>
+            <label>Type of Loan</label>
+            <select id="pers_loanType"><option>Personal Loan</option></select>
+
+            <label style="margin-top:14px">Loan Amount (₱)</label>
+            <input type="text" id="pers_loanAmount" placeholder="0">
+
+            <label>Add-on Rate (%)</label>
+            <input type="text" id="pers_addOnRate" placeholder="e.g., 12.97">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" onclick="calcPersonal()">Calculate</button>
+          <button class="btn btn-ghost" onclick="resetPersonal()">Reset</button>
+        </div>
+
+        <!-- Comparison Table -->
+        <div id="pers_table_wrap" class="table-wrap fade-in">
+          <table>
+            <thead>
+              <tr>
+                <th>Term (Months)</th>
+                <th>Monthly Amortization (₱)</th>
+              </tr>
+            </thead>
+            <tbody id="pers_table_body">
+              <!-- rows injected by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="pers_disclaimer" class="disclaimer-center" style="display:none">
+          These are estimated installments and may subject to change. Final monthly installments will be indicated in the Promissory note and Disclosure statement upon loan approval.
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">© 2025 Philippine Bank of Communications (PBCOM). All rights reserved.</div>
+  </div>
+
+<script>
+/* ---------------------------
+   Utility helpers
+----------------------------*/
+function toNumber(str){
+  if(!str && str!==0) return 0;
+  const cleaned = String(str).replace(/[^0-9.-]+/g,"");
+  const val = parseFloat(cleaned);
+  return isNaN(val) ? 0 : val;
+}
+function money(n,dec=2){ return Number(n).toLocaleString(undefined,{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+function parseAddon(valStr){
+  if(!valStr) return 0;
+  let raw = String(valStr).replace(/[%₱,]/g,'').trim();
+  if(raw==='') return 0;
+  let v = parseFloat(raw) || 0;
+  if(v>1) v = v/100; // "12.97" -> 0.1297
+  return v;
+}
+
+/* ---------------------------
+   Tabs (toggle + underline)
+----------------------------*/
+const tabs = document.querySelectorAll('.tab');
+const panes = document.querySelectorAll('.pane');
+function activateTab(btn){
+  tabs.forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const id = btn.dataset.tab;
+  panes.forEach(p => p.style.display = (p.id===id ? 'block' : 'none'));
+}
+tabs.forEach(btn=>btn.addEventListener('click', ()=>activateTab(btn)));
+
+/* ---------------------------
+   Auto-format (commas while typing)
+----------------------------*/
+function attachCommaFormatting(ids){
+  ids.forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('input', ()=>{
+      const pos = el.selectionStart;
+      let v = el.value.replace(/,/g,'');
+      if(v===''){ el.value=''; return; }
+      const parts = v.split('.');
+      const intPart = parts[0].replace(/[^0-9-]/g,'');
+      let out = (intPart===''||intPart==='-') ? intPart : Number(intPart).toLocaleString('en-US');
+      if(parts[1] !== undefined) out += '.' + parts[1].replace(/[^0-9]/g,'');
+      el.value = out;
+      try{ el.setSelectionRange(pos,pos); }catch(e){}
+    });
+  });
+}
+function attachPercentBehavior(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('input', ()=>{
+    let raw = el.value.replace(/[^0-9.]/g,'');
+    if(raw===''){ el.value=''; return; }
+    const dots = (raw.match(/\./g)||[]).length;
+    if(dots>1) raw = raw.replace(/\.+$/,'');
+    el.value = raw + '%';
+  });
+}
+
+/* Attach formatters */
+attachCommaFormatting(['auto_cashPrice','auto_discount','auto_downPayment','home_cashPrice','home_discount','home_downPayment','pers_loanAmount']);
+['auto_addOnRate','home_addOnRate','pers_addOnRate'].forEach(attachPercentBehavior);
+
+/* ---------------------------
+   AUTO calculator (flat add-on method)
+----------------------------*/
+function calcAuto(){
+  const cash = toNumber(document.getElementById('auto_cashPrice').value);
+  const discount = toNumber(document.getElementById('auto_discount').value);
+  const down = toNumber(document.getElementById('auto_downPayment').value);
+  const addOn = parseAddon(document.getElementById('auto_addOnRate').value);
+  const term = parseInt(document.getElementById('auto_term').value) || 0;
+  const loanType = document.getElementById('auto_loanType').value;
+  const unitType = document.getElementById('auto_unitType').value || '—';
+
+  if(cash<=0 || term<=0){ alert('Please enter a valid Cash Price and Term.'); return; }
+
+  const netSelling = Math.max(0, cash - discount);
+  const netDown = Math.max(0, down);
+  const financed = Math.max(0, netSelling - netDown);
+
+  const totalPayable = financed * (1 + addOn);
+  const monthly = totalPayable / term;
+
+  document.getElementById('auto_netSelling').value = money(netSelling);
+  document.getElementById('auto_netDown').value = money(netDown);
+  document.getElementById('auto_amtFinanced').value = money(financed);
+
+  const box = document.getElementById('auto_result');
+  document.getElementById('auto_result_value').textContent = '₱' + money(monthly,2);
+  document.getElementById('auto_result_sub').textContent = `${loanType} · ${unitType} · Term: ${term} mos · Add-on: ${(addOn*100).toFixed(2)}%`;
+  box.style.display='block';
+  document.getElementById('auto_disclaimer').style.display='block';
+  box.classList.add('fade-in');
+}
+function resetAuto(){
+  ['auto_cashPrice','auto_discount','auto_downPayment','auto_addOnRate','auto_netSelling','auto_netDown','auto_amtFinanced'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('auto_result').style.display='none';
+  document.getElementById('auto_disclaimer').style.display='none';
+}
+
+/* ---------------------------
+   HOME calculator (amortizing with monthlyRate = addOn/12)
+----------------------------*/
+function calcHome(){
+  const cash = toNumber(document.getElementById('home_cashPrice').value);
+  const discount = toNumber(document.getElementById('home_discount').value);
+  const down = toNumber(document.getElementById('home_downPayment').value);
+  const term = parseInt(document.getElementById('home_term').value) || 0;
+  const fix = parseInt(document.getElementById('home_rateFix').value) || 12;
+
+  const loanType = document.getElementById('home_loanType').value;
+
+  if(cash<=0 || term<=0){ alert('Please enter a valid Cash Price and Term.'); return; }
+
+  // Auto Add-on by Rate Fixing Period (annual add-on, e.g., 12.75% -> 0.1275)
+  const autoRateMap = { 12:0.1075, 24:0.1175, 36:0.1275 };
+  let autoRate = autoRateMap[fix] ?? 0.12;
+
+  // Manual Add-on (overrides if provided)
+  const manualRate = parseAddon(document.getElementById('home_addOnRate').value);
+  const addOn = manualRate > 0 ? manualRate : autoRate;
+
+  // Core amounts
+  const netSelling = Math.max(0, cash - discount);
+  const netDown = Math.max(0, down);
+  const financed = Math.max(0, netSelling - netDown);
+
+  // Amortizing monthly rate
+  const monthlyRate = addOn / 12;
+
+  // Monthly PMT-style
+  let monthly = 0;
+  if(financed > 0 && term > 0 && monthlyRate > 0){
+    monthly = (financed * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -term));
+    monthly = Math.ceil(monthly * 100) / 100; // round up to 2 decimals
+  }
+
+  // Display fields
+  document.getElementById('home_netSelling').value = money(netSelling);
+  document.getElementById('home_netDown').value = money(netDown);
+  document.getElementById('home_amtFinanced').value = money(financed);
+
+  // Result
+  document.getElementById('home_result_value').textContent = '₱' + money(monthly,2);
+  document.getElementById('home_result_sub').textContent =
+    `${loanType} · Term: ${term} mos · Fixing: ${fix} mos · Add-on: ${(addOn*100).toFixed(2)}%`;
+
+  const box = document.getElementById('home_result');
+  box.style.display='block';
+  document.getElementById('home_disclaimer').style.display='block';
+  box.classList.add('fade-in');
+}
+function resetHome(){
+  ['home_cashPrice','home_discount','home_downPayment','home_addOnRate','home_netSelling','home_netDown','home_amtFinanced'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('home_result').style.display='none';
+  document.getElementById('home_disclaimer').style.display='none';
+}
+
+/* ---------------------------
+   PERSONAL calculator
+   - Uses monthly add-on rate directly as the periodic rate (from your PL table)
+   - Comparison rows: 12, 18, 24, 36 months (Option A)
+----------------------------*/
+function calcPersonal(){
+  const amt = toNumber(document.getElementById('pers_loanAmount').value);
+  const addOn = parseAddon(document.getElementById('pers_addOnRate').value); // already monthly rate (e.g., 12.97% -> 0.1297)
+  if(amt<=0){ alert('Please enter a valid Loan Amount.'); return; }
+
+  const terms = [12,18,24,36];
+  const tbody = document.getElementById('pers_table_body');
+  tbody.innerHTML = '';
+
+  terms.forEach(t=>{
+    const r = addOn; // monthly rate direct
+    let monthly = 0;
+    if(r>0){
+      monthly = (amt * r) / (1 - Math.pow(1 + r, -t));
+    }else{
+      monthly = amt / t;
+    }
+    monthly = Math.ceil(monthly * 100) / 100; // round up to 2 decimals
+
+    const tr = document.createElement('tr');
+    const tdT = document.createElement('td'); tdT.textContent = t + ' months';
+    const tdM = document.createElement('td'); tdM.textContent = '₱' + money(monthly,2); tdM.className = 'amount';
+    tr.appendChild(tdT); tr.appendChild(tdM);
+    tbody.appendChild(tr);
+  });
+
+  // show table + disclaimer
+  const wrap = document.getElementById('pers_table_wrap');
+  wrap.style.display='block';
+  const note = document.getElementById('pers_disclaimer');
+  note.style.display='block';
+}
+function resetPersonal(){
+  ['pers_loanAmount','pers_addOnRate'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('pers_table_wrap').style.display='none';
+  document.getElementById('pers_disclaimer').style.display='none';
+}
+</script>
+</body>
+</html>
